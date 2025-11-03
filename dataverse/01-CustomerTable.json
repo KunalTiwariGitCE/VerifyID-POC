@@ -1,0 +1,100 @@
+{
+  "LogicalName": "kt_customer",
+  "DisplayName": "Customer",
+  "PrimaryNameAttribute": "kt_name",
+  "Description": "Stores customer information for identity verification",
+  "Attributes": [
+    {
+      "LogicalName": "kt_name",
+      "DisplayName": "Full Name",
+      "Type": "String",
+      "MaxLength": 200,
+      "Required": true,
+      "Description": "Customer's full name"
+    },
+    {
+      "LogicalName": "kt_email",
+      "DisplayName": "Email",
+      "Type": "String",
+      "MaxLength": 100,
+      "Format": "Email",
+      "Required": true,
+      "Description": "Customer's email address"
+    },
+    {
+      "LogicalName": "kt_phone",
+      "DisplayName": "Phone",
+      "Type": "String",
+      "MaxLength": 20,
+      "Format": "Phone",
+      "Required": false,
+      "Description": "Customer's phone number"
+    },
+    {
+      "LogicalName": "kt_dateofbirth",
+      "DisplayName": "Date of Birth",
+      "Type": "DateTime",
+      "Format": "DateOnly",
+      "Required": false,
+      "Description": "Customer's date of birth"
+    },
+    {
+      "LogicalName": "kt_address",
+      "DisplayName": "Address",
+      "Type": "Memo",
+      "MaxLength": 2000,
+      "Required": false,
+      "Description": "Customer's residential address"
+    },
+    {
+      "LogicalName": "kt_verificationstatus",
+      "DisplayName": "Verification Status",
+      "Type": "OptionSet",
+      "Required": true,
+      "DefaultValue": 100000000,
+      "Options": [
+        {
+          "Value": 100000000,
+          "Label": "Not Started"
+        },
+        {
+          "Value": 100000001,
+          "Label": "In Progress"
+        },
+        {
+          "Value": 100000002,
+          "Label": "Pending Review"
+        },
+        {
+          "Value": 100000003,
+          "Label": "Verified"
+        },
+        {
+          "Value": 100000004,
+          "Label": "Failed"
+        },
+        {
+          "Value": 100000005,
+          "Label": "Rejected"
+        }
+      ],
+      "Description": "Overall verification status for the customer"
+    },
+    {
+      "LogicalName": "kt_verificationdate",
+      "DisplayName": "Verification Date",
+      "Type": "DateTime",
+      "Format": "DateAndTime",
+      "Required": false,
+      "Description": "Date when verification was completed"
+    },
+    {
+      "LogicalName": "kt_verificationnotes",
+      "DisplayName": "Verification Notes",
+      "Type": "Memo",
+      "MaxLength": 4000,
+      "Required": false,
+      "Description": "Notes about the verification process"
+    }
+  ]
+}

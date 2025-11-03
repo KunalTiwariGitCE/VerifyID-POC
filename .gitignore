@@ -1,0 +1,73 @@
+# Power Platform specific
+*.msapp
+Solution/bin/
+Solution/obj/
+.pac/
+
+# AI Builder
+*.ai-model
+
+# Secrets and credentials
+.env
+.env.local
+secrets.json
+appsettings.local.json
+*-secrets.ps1
+
+# Visual Studio
+.vs/
+*.suo
+*.user
+*.userosscache
+*.sln.docstates
+
+# Build results
+[Dd]ebug/
+[Rr]elease/
+x64/
+x86/
+[Aa]rm/
+[Aa]rm64/
+bld/
+[Bb]in/
+[Oo]bj/
+
+# PowerShell
+*.ps1.log
+
+# OS files
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# Logs
+logs/
+*.log
+npm-debug.log*
+
+# Temporary files
+temp/
+tmp/
+*.tmp
+
+# Backup files
+*.bak
+*.backup
+
+# Azure
+.azure/
+
+# Node modules (if using any tooling)
+node_modules/
+
+# Personal notes
+NOTES.md
+TODO.md
+scratch.*

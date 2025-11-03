@@ -1,0 +1,183 @@
+{
+  "LogicalName": "kt_identitydocument",
+  "DisplayName": "Identity Document",
+  "PrimaryNameAttribute": "kt_name",
+  "Description": "Stores identity documents uploaded by customers",
+  "Attributes": [
+    {
+      "LogicalName": "kt_name",
+      "DisplayName": "Document Name",
+      "Type": "String",
+      "MaxLength": 200,
+      "Required": true,
+      "Description": "Name/identifier for the document"
+    },
+    {
+      "LogicalName": "kt_customer",
+      "DisplayName": "Customer",
+      "Type": "Lookup",
+      "Target": "kt_customer",
+      "Required": true,
+      "Description": "Reference to the customer who owns this document"
+    },
+    {
+      "LogicalName": "kt_documenttype",
+      "DisplayName": "Document Type",
+      "Type": "OptionSet",
+      "Required": true,
+      "Options": [
+        {
+          "Value": 100000000,
+          "Label": "Passport"
+        },
+        {
+          "Value": 100000001,
+          "Label": "Medicare Card"
+        },
+        {
+          "Value": 100000002,
+          "Label": "Driver's License"
+        },
+        {
+          "Value": 100000003,
+          "Label": "Other"
+        }
+      ],
+      "Description": "Type of identity document"
+    },
+    {
+      "LogicalName": "kt_documentnumber",
+      "DisplayName": "Document Number",
+      "Type": "String",
+      "MaxLength": 100,
+      "Required": false,
+      "Description": "Document number extracted from the document"
+    },
+    {
+      "LogicalName": "kt_issuingcountry",
+      "DisplayName": "Issuing Country",
+      "Type": "String",
+      "MaxLength": 100,
+      "Required": false,
+      "Description": "Country that issued the document"
+    },
+    {
+      "LogicalName": "kt_issuedate",
+      "DisplayName": "Issue Date",
+      "Type": "DateTime",
+      "Format": "DateOnly",
+      "Required": false,
+      "Description": "Date when document was issued"
+    },
+    {
+      "LogicalName": "kt_expirydate",
+      "DisplayName": "Expiry Date",
+      "Type": "DateTime",
+      "Format": "DateOnly",
+      "Required": false,
+      "Description": "Date when document expires"
+    },
+    {
+      "LogicalName": "kt_extractedfullname",
+      "DisplayName": "Extracted Full Name",
+      "Type": "String",
+      "MaxLength": 200,
+      "Required": false,
+      "Description": "Full name extracted from the document"
+    },
+    {
+      "LogicalName": "kt_extracteddateofbirth",
+      "DisplayName": "Extracted Date of Birth",
+      "Type": "DateTime",
+      "Format": "DateOnly",
+      "Required": false,
+      "Description": "Date of birth extracted from the document"
+    },
+    {
+      "LogicalName": "kt_extractedaddress",
+      "DisplayName": "Extracted Address",
+      "Type": "Memo",
+      "MaxLength": 2000,
+      "Required": false,
+      "Description": "Address extracted from the document"
+    },
+    {
+      "LogicalName": "kt_documentimage",
+      "DisplayName": "Document Image",
+      "Type": "Image",
+      "MaxWidth": 144,
+      "MaxHeight": 144,
+      "Required": false,
+      "Description": "Image of the uploaded document"
+    },
+    {
+      "LogicalName": "kt_rawairesponse",
+      "DisplayName": "Raw AI Response",
+      "Type": "Memo",
+      "MaxLength": 10000,
+      "Required": false,
+      "Description": "Raw JSON response from AI Builder"
+    },
+    {
+      "LogicalName": "kt_qualityscore",
+      "DisplayName": "Quality Score",
+      "Type": "Decimal",
+      "Precision": 5,
+      "Scale": 2,
+      "MinValue": 0,
+      "MaxValue": 100,
+      "Required": false,
+      "Description": "Quality score from AI analysis (0-100)"
+    },
+    {
+      "LogicalName": "kt_validationstatus",
+      "DisplayName": "Validation Status",
+      "Type": "OptionSet",
+      "Required": true,
+      "DefaultValue": 100000000,
+      "Options": [
+        {
+          "Value": 100000000,
+          "Label": "Pending Upload"
+        },
+        {
+          "Value": 100000001,
+          "Label": "Processing"
+        },
+        {
+          "Value": 100000002,
+          "Label": "Extracted"
+        },
+        {
+          "Value": 100000003,
+          "Label": "Quality Check Failed"
+        },
+        {
+          "Value": 100000004,
+          "Label": "Validated"
+        },
+        {
+          "Value": 100000005,
+          "Label": "Rejected"
+        }
+      ],
+      "Description": "Current validation status of the document"
+    },
+    {
+      "LogicalName": "kt_validationnotes",
+      "DisplayName": "Validation Notes",
+      "Type": "Memo",
+      "MaxLength": 4000,
+      "Required": false,
+      "Description": "Notes about validation issues or results"
+    },
+    {
+      "LogicalName": "kt_isexpired",
+      "DisplayName": "Is Expired",
+      "Type": "Boolean",
+      "Required": false,
+      "DefaultValue": false,
+      "Description": "Indicates if the document has expired"
+    }
+  ]
+}

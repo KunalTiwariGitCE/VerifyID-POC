@@ -1,0 +1,232 @@
+{
+  "name": "VerifyID - Document Processing Flow",
+  "description": "Processes uploaded identity documents using AI Builder and updates Dataverse",
+  "trigger": {
+    "type": "Dataverse",
+    "operation": "When a row is added, modified or deleted",
+    "table": "kt_identitydocument",
+    "changeType": "Added, Modified",
+    "scope": "Organization"
+  },
+  "actions": [
+    {
+      "name": "Get_Customer_Record",
+      "type": "Dataverse - Get a row by ID",
+      "inputs": {
+        "table": "kt_customer",
+        "rowId": "@triggerOutputs()?['body/kt_customer']"
+      }
+    },
+    {
+      "name": "Check_Document_Status",
+      "type": "Condition",
+      "inputs": {
+        "condition": "@equals(triggerOutputs()?['body/kt_validationstatus'], 100000001)",
+        "comment": "Only process if status is 'Processing'"
+      }
+    },
+    {
+      "name": "Update_Log_Start",
+      "type": "Dataverse - Add a new row",
+      "inputs": {
+        "table": "kt_verificationlog",
+        "item": {
+          "kt_name": "AI Processing Started - @{utcNow()}",
+          "kt_customer@odata.bind": "/kt_customers(@{triggerOutputs()?['body/kt_customer']})",
+          "kt_identitydocument@odata.bind": "/kt_identitydocuments(@{triggerOutputs()?['body/kt_identitydocumentid']})",
+          "kt_verificationtype": 100000001,
+          "kt_timestamp": "@utcNow()",
+          "kt_performedby": "AI Builder",
+          "kt_result": 100000000
+        }
+      }
+    },
+    {
+      "name": "Extract_Document_Info",
+      "type": "AI Builder - Extract information from identity documents",
+      "inputs": {
+        "modelId": "[YOUR_AI_BUILDER_MODEL_ID]",
+        "documentImage": "@triggerOutputs()?['body/kt_documentimage']",
+        "comment": "Replace [YOUR_AI_BUILDER_MODEL_ID] with actual model ID after creating in AI Builder"
+      }
+    },
+    {
+      "name": "Parse_AI_Response",
+      "type": "Compose",
+      "inputs": {
+        "fullName": "@outputs('Extract_Document_Info')?['body/predictionOutput/fullName']",
+        "dateOfBirth": "@outputs('Extract_Document_Info')?['body/predictionOutput/dateOfBirth']",
+        "documentNumber": "@outputs('Extract_Document_Info')?['body/predictionOutput/documentNumber']",
+        "expiryDate": "@outputs('Extract_Document_Info')?['body/predictionOutput/expiryDate']",
+        "issueDate": "@outputs('Extract_Document_Info')?['body/predictionOutput/issueDate']",
+        "address": "@outputs('Extract_Document_Info')?['body/predictionOutput/address']",
+        "country": "@outputs('Extract_Document_Info')?['body/predictionOutput/country']",
+        "confidence": "@outputs('Extract_Document_Info')?['body/confidence']"
+      }
+    },
+    {
+      "name": "Calculate_Quality_Score",
+      "type": "Compose",
+      "inputs": "@mul(outputs('Parse_AI_Response')?['confidence'], 100)",
+      "comment": "Convert confidence to 0-100 scale"
+    },
+    {
+      "name": "Check_Quality_Threshold",
+      "type": "Condition",
+      "inputs": {
+        "condition": "@greater(outputs('Calculate_Quality_Score'), 70)",
+        "comment": "Quality must be above 70%"
+      },
+      "actions": {
+        "if_yes": [
+          {
+            "name": "Validate_Expiry_Date",
+            "type": "Condition",
+            "inputs": {
+              "condition": "@greater(outputs('Parse_AI_Response')?['expiryDate'], utcNow())"
+            },
+            "actions": {
+              "if_yes": [
+                {
+                  "name": "Update_Document_Validated",
+                  "type": "Dataverse - Update a row",
+                  "inputs": {
+                    "table": "kt_identitydocument",
+                    "rowId": "@triggerOutputs()?['body/kt_identitydocumentid']",
+                    "item": {
+                      "kt_extractedfullname": "@outputs('Parse_AI_Response')?['fullName']",
+                      "kt_extracteddateofbirth": "@outputs('Parse_AI_Response')?['dateOfBirth']",
+                      "kt_documentnumber": "@outputs('Parse_AI_Response')?['documentNumber']",
+                      "kt_expirydate": "@outputs('Parse_AI_Response')?['expiryDate']",
+                      "kt_issuedate": "@outputs('Parse_AI_Response')?['issueDate']",
+                      "kt_extractedaddress": "@outputs('Parse_AI_Response')?['address']",
+                      "kt_issuingcountry": "@outputs('Parse_AI_Response')?['country']",
+                      "kt_qualityscore": "@outputs('Calculate_Quality_Score')",
+                      "kt_rawairesponse": "@string(outputs('Extract_Document_Info'))",
+                      "kt_validationstatus": 100000004,
+                      "kt_isexpired": false,
+                      "kt_validationnotes": "Document successfully validated by AI"
+                    }
+                  }
+                },
+                {
+                  "name": "Update_Customer_Data",
+                  "type": "Dataverse - Update a row",
+                  "inputs": {
+                    "table": "kt_customer",
+                    "rowId": "@triggerOutputs()?['body/kt_customer']",
+                    "item": {
+                      "kt_dateofbirth": "@outputs('Parse_AI_Response')?['dateOfBirth']",
+                      "kt_address": "@outputs('Parse_AI_Response')?['address']",
+                      "kt_verificationstatus": 100000002
+                    }
+                  }
+                },
+                {
+                  "name": "Log_Success",
+                  "type": "Dataverse - Add a new row",
+                  "inputs": {
+                    "table": "kt_verificationlog",
+                    "item": {
+                      "kt_name": "Validation Success - @{utcNow()}",
+                      "kt_customer@odata.bind": "/kt_customers(@{triggerOutputs()?['body/kt_customer']})",
+                      "kt_identitydocument@odata.bind": "/kt_identitydocuments(@{triggerOutputs()?['body/kt_identitydocumentid']})",
+                      "kt_verificationtype": 100000002,
+                      "kt_result": 100000000,
+                      "kt_timestamp": "@utcNow()",
+                      "kt_performedby": "AI Builder",
+                      "kt_confidence": "@outputs('Calculate_Quality_Score')",
+                      "kt_details": "Document validated successfully. Extracted: @{outputs('Parse_AI_Response')?['fullName']}"
+                    }
+                  }
+                }
+              ],
+              "if_no": [
+                {
+                  "name": "Update_Document_Expired",
+                  "type": "Dataverse - Update a row",
+                  "inputs": {
+                    "table": "kt_identitydocument",
+                    "rowId": "@triggerOutputs()?['body/kt_identitydocumentid']",
+                    "item": {
+                      "kt_validationstatus": 100000005,
+                      "kt_isexpired": true,
+                      "kt_validationnotes": "Document has expired. Expiry date: @{outputs('Parse_AI_Response')?['expiryDate']}"
+                    }
+                  }
+                }
+              ]
+            }
+          }
+        ],
+        "if_no": [
+          {
+            "name": "Update_Document_Quality_Failed",
+            "type": "Dataverse - Update a row",
+            "inputs": {
+              "table": "kt_identitydocument",
+              "rowId": "@triggerOutputs()?['body/kt_identitydocumentid']",
+              "item": {
+                "kt_validationstatus": 100000003,
+                "kt_qualityscore": "@outputs('Calculate_Quality_Score')",
+                "kt_validationnotes": "Document quality too low. Please upload a clearer image. Quality score: @{outputs('Calculate_Quality_Score')}%"
+              }
+            }
+          },
+          {
+            "name": "Log_Quality_Failure",
+            "type": "Dataverse - Add a new row",
+            "inputs": {
+              "table": "kt_verificationlog",
+              "item": {
+                "kt_name": "Quality Check Failed - @{utcNow()}",
+                "kt_customer@odata.bind": "/kt_customers(@{triggerOutputs()?['body/kt_customer']})",
+                "kt_identitydocument@odata.bind": "/kt_identitydocuments(@{triggerOutputs()?['body/kt_identitydocumentid']})",
+                "kt_verificationtype": 100000002,
+                "kt_result": 100000001,
+                "kt_timestamp": "@utcNow()",
+                "kt_performedby": "AI Builder",
+                "kt_confidence": "@outputs('Calculate_Quality_Score')",
+                "kt_details": "Quality score below threshold (70%). Score: @{outputs('Calculate_Quality_Score')}%"
+              }
+            }
+          }
+        ]
+      }
+    }
+  ],
+  "errorHandling": {
+    "scope": "Run_after_Configure",
+    "actions": [
+      {
+        "name": "Log_Error",
+        "type": "Dataverse - Add a new row",
+        "inputs": {
+          "table": "kt_verificationlog",
+          "item": {
+            "kt_name": "Processing Error - @{utcNow()}",
+            "kt_customer@odata.bind": "/kt_customers(@{triggerOutputs()?['body/kt_customer']})",
+            "kt_identitydocument@odata.bind": "/kt_identitydocuments(@{triggerOutputs()?['body/kt_identitydocumentid']})",
+            "kt_verificationtype": 100000001,
+            "kt_result": 100000003,
+            "kt_timestamp": "@utcNow()",
+            "kt_performedby": "System",
+            "kt_details": "Error during processing: @{body('Extract_Document_Info')?['error']}"
+          }
+        }
+      },
+      {
+        "name": "Update_Document_Error",
+        "type": "Dataverse - Update a row",
+        "inputs": {
+          "table": "kt_identitydocument",
+          "rowId": "@triggerOutputs()?['body/kt_identitydocumentid']",
+          "item": {
+            "kt_validationstatus": 100000003,
+            "kt_validationnotes": "Error processing document. Please try again or contact support."
+          }
+        }
+      }
+    ]
+  }
+}

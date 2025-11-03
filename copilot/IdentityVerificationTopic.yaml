@@ -1,0 +1,355 @@
+# Copilot Studio Topic: Identity Verification
+# This topic guides users through the identity document upload and verification process
+
+kind: Topic
+name: Identity Verification
+displayName: Identity Verification
+description: Guides customers through identity document upload and verification
+trigger:
+  kind: Automatic
+  phrases:
+    - verify my identity
+    - upload documents
+    - verify passport
+    - verify medicare card
+    - verify driver's license
+    - identity verification
+    - kyc
+    - know your customer
+
+nodes:
+  - id: greeting
+    kind: Message
+    message: |
+      Welcome to the VerifyID identity verification system! 👋
+
+      I'll help you verify your identity by uploading one or more of these documents:
+      • Australian Passport
+      • Medicare Card
+      • Driver's License
+
+      This process typically takes 2-3 minutes.
+    nextNode: consent
+
+  - id: consent
+    kind: Question
+    question: Before we begin, I need your consent to collect and process your identity documents. Do you consent to this?
+    variableName: userConsent
+    options:
+      - id: yes
+        text: Yes, I consent
+        nextNode: collectEmail
+      - id: no
+        text: No, I don't consent
+        nextNode: noConsent
+
+  - id: noConsent
+    kind: Message
+    message: |
+      I understand. Without your consent, we cannot proceed with identity verification.
+
+      If you change your mind, you can restart this conversation at any time.
+    endConversation: true
+
+  - id: collectEmail
+    kind: Question
+    question: Great! Let's start by collecting some basic information. What's your email address?
+    variableName: customerEmail
+    validation:
+      type: email
+      errorMessage: Please provide a valid email address
+    nextNode: collectFullName
+
+  - id: collectFullName
+    kind: Question
+    question: What's your full name as it appears on your identity documents?
+    variableName: customerFullName
+    validation:
+      type: text
+      required: true
+    nextNode: collectPhone
+
+  - id: collectPhone
+    kind: Question
+    question: What's your phone number? (Optional - you can skip this)
+    variableName: customerPhone
+    validation:
+      type: phone
+      required: false
+    nextNode: createCustomerRecord
+
+  - id: createCustomerRecord
+    kind: Action
+    action:
+      type: Dataverse
+      operation: Create
+      table: kt_customer
+      fields:
+        kt_name: Topic.customerFullName
+        kt_email: Topic.customerEmail
+        kt_phone: Topic.customerPhone
+        kt_verificationstatus: 100000001  # In Progress
+    outputVariable: customerRecord
+    nextNode: selectDocumentType
+
+  - id: selectDocumentType
+    kind: Question
+    question: |
+      Perfect! Now, which document would you like to upload first?
+
+      Select one:
+    variableName: documentType
+    options:
+      - id: passport
+        text: Australian Passport
+        value: 100000000
+        nextNode: uploadPassport
+      - id: medicare
+        text: Medicare Card
+        value: 100000001
+        nextNode: uploadMedicare
+      - id: license
+        text: Driver's License
+        value: 100000002
+        nextNode: uploadLicense
+
+  - id: uploadPassport
+    kind: Message
+    message: |
+      📸 **PASSPORT UPLOAD INSTRUCTIONS**
+
+      Please ensure your passport photo is:
+      ✓ Clear and in focus
+      ✓ Well-lit (no shadows)
+      ✓ Shows the entire data page
+      ✓ All text is readable
+      ✓ No glare on the photo page
+
+      Click the button below to upload your passport.
+    nextNode: passportUploadAction
+
+  - id: passportUploadAction
+    kind: Action
+    action:
+      type: PowerApp
+      appId: "[YOUR_POWER_APP_ID]"
+      screen: DocumentUpload
+      parameters:
+        customerId: Topic.customerRecord.kt_customerid
+        documentType: 100000000  # Passport
+    outputVariable: uploadedDocument
+    nextNode: processDocument
+
+  - id: uploadMedicare
+    kind: Message
+    message: |
+      📸 **MEDICARE CARD UPLOAD INSTRUCTIONS**
+
+      Please ensure your Medicare card photo is:
+      ✓ Clear and in focus
+      ✓ Well-lit (no shadows or glare)
+      ✓ All numbers are clearly visible
+      ✓ Card is flat (not bent or curved)
+      ✓ Shows the entire card
+
+      Click the button below to upload your Medicare card.
+    nextNode: medicareUploadAction
+
+  - id: medicareUploadAction
+    kind: Action
+    action:
+      type: PowerApp
+      appId: "[YOUR_POWER_APP_ID]"
+      screen: DocumentUpload
+      parameters:
+        customerId: Topic.customerRecord.kt_customerid
+        documentType: 100000001  # Medicare
+    outputVariable: uploadedDocument
+    nextNode: processDocument
+
+  - id: uploadLicense
+    kind: Message
+    message: |
+      📸 **DRIVER'S LICENSE UPLOAD INSTRUCTIONS**
+
+      Please ensure your driver's license photo is:
+      ✓ Clear and in focus
+      ✓ Well-lit (no shadows)
+      ✓ Shows the entire front of the card
+      ✓ All text and numbers are readable
+      ✓ No glare on the photo or hologram
+
+      Click the button below to upload your driver's license.
+    nextNode: licenseUploadAction
+
+  - id: licenseUploadAction
+    kind: Action
+    action:
+      type: PowerApp
+      appId: "[YOUR_POWER_APP_ID]"
+      screen: DocumentUpload
+      parameters:
+        customerId: Topic.customerRecord.kt_customerid
+        documentType: 100000002  # License
+    outputVariable: uploadedDocument
+    nextNode: processDocument
+
+  - id: processDocument
+    kind: Message
+    message: |
+      ⏳ Processing your document...
+
+      Our AI is analyzing your document. This will take just a few seconds.
+    nextNode: waitForProcessing
+
+  - id: waitForProcessing
+    kind: Action
+    action:
+      type: Wait
+      duration: 5
+      unit: seconds
+    nextNode: checkDocumentStatus
+
+  - id: checkDocumentStatus
+    kind: Action
+    action:
+      type: Dataverse
+      operation: Get
+      table: kt_identitydocument
+      id: Topic.uploadedDocument.kt_identitydocumentid
+    outputVariable: documentStatus
+    nextNode: evaluateStatus
+
+  - id: evaluateStatus
+    kind: Condition
+    condition: Topic.documentStatus.kt_validationstatus
+    branches:
+      - value: 100000004  # Validated
+        nextNode: validationSuccess
+      - value: 100000003  # Quality Check Failed
+        nextNode: qualityCheckFailed
+      - value: 100000005  # Rejected (expired)
+        nextNode: documentExpired
+      - default: processDocument  # Still processing, wait more
+
+  - id: validationSuccess
+    kind: Message
+    message: |
+      ✅ **VERIFICATION SUCCESSFUL!**
+
+      Your document has been verified successfully!
+
+      **Extracted Information:**
+      • Name: {Topic.documentStatus.kt_extractedfullname}
+      • Date of Birth: {Topic.documentStatus.kt_extracteddateofbirth}
+      • Document Number: {Topic.documentStatus.kt_documentnumber}
+      • Quality Score: {Topic.documentStatus.kt_qualityscore}%
+
+      Would you like to upload another document to complete your verification?
+    nextNode: askAnotherDocument
+
+  - id: qualityCheckFailed
+    kind: Message
+    message: |
+      ⚠️ **QUALITY CHECK FAILED**
+
+      Unfortunately, the quality of your document image is too low for verification.
+
+      **Issue:** {Topic.documentStatus.kt_validationnotes}
+
+      Would you like to try uploading again?
+    nextNode: askRetry
+
+  - id: documentExpired
+    kind: Message
+    message: |
+      ⚠️ **DOCUMENT EXPIRED**
+
+      Your document has expired and cannot be used for verification.
+
+      **Expiry Date:** {Topic.documentStatus.kt_expirydate}
+
+      Please upload a different, valid document.
+    nextNode: selectDocumentType
+
+  - id: askRetry
+    kind: Question
+    question: Would you like to try uploading the same document again with a better photo?
+    variableName: retryUpload
+    options:
+      - id: yes
+        text: Yes, let me try again
+        nextNode: selectDocumentType
+      - id: no
+        text: No, I'll try later
+        nextNode: endSession
+
+  - id: askAnotherDocument
+    kind: Question
+    question: Would you like to upload another document?
+    variableName: uploadAnother
+    options:
+      - id: yes
+        text: Yes, upload another
+        nextNode: selectDocumentType
+      - id: no
+        text: No, I'm done
+        nextNode: verificationComplete
+
+  - id: verificationComplete
+    kind: Action
+    action:
+      type: Dataverse
+      operation: Update
+      table: kt_customer
+      id: Topic.customerRecord.kt_customerid
+      fields:
+        kt_verificationstatus: 100000003  # Verified
+        kt_verificationdate: utcNow()
+    nextNode: finalMessage
+
+  - id: finalMessage
+    kind: Message
+    message: |
+      🎉 **VERIFICATION COMPLETE!**
+
+      Thank you for completing your identity verification!
+
+      Your verification status: ✅ Verified
+
+      You can now proceed with your application. If you have any questions, please contact our support team.
+
+      Have a great day!
+    endConversation: true
+
+  - id: endSession
+    kind: Message
+    message: |
+      No problem! Your progress has been saved.
+
+      You can return anytime to complete your verification. Just say "verify my identity" to continue where you left off.
+
+      Have a great day!
+    endConversation: true
+
+variables:
+  - name: userConsent
+    type: Boolean
+  - name: customerEmail
+    type: String
+  - name: customerFullName
+    type: String
+  - name: customerPhone
+    type: String
+  - name: documentType
+    type: Choice
+  - name: customerRecord
+    type: Record
+  - name: uploadedDocument
+    type: Record
+  - name: documentStatus
+    type: Record
+  - name: retryUpload
+    type: Boolean
+  - name: uploadAnother
+    type: Boolean

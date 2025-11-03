@@ -1,0 +1,121 @@
+{
+  "LogicalName": "kt_verificationlog",
+  "DisplayName": "Verification Log",
+  "PrimaryNameAttribute": "kt_name",
+  "Description": "Logs all verification attempts and results",
+  "Attributes": [
+    {
+      "LogicalName": "kt_name",
+      "DisplayName": "Log Entry Name",
+      "Type": "String",
+      "MaxLength": 200,
+      "Required": true,
+      "Description": "Auto-generated name for the log entry"
+    },
+    {
+      "LogicalName": "kt_customer",
+      "DisplayName": "Customer",
+      "Type": "Lookup",
+      "Target": "kt_customer",
+      "Required": true,
+      "Description": "Reference to the customer"
+    },
+    {
+      "LogicalName": "kt_identitydocument",
+      "DisplayName": "Identity Document",
+      "Type": "Lookup",
+      "Target": "kt_identitydocument",
+      "Required": false,
+      "Description": "Reference to the identity document being verified"
+    },
+    {
+      "LogicalName": "kt_verificationType",
+      "DisplayName": "Verification Type",
+      "Type": "OptionSet",
+      "Required": true,
+      "Options": [
+        {
+          "Value": 100000000,
+          "Label": "Document Upload"
+        },
+        {
+          "Value": 100000001,
+          "Label": "AI Extraction"
+        },
+        {
+          "Value": 100000002,
+          "Label": "Quality Check"
+        },
+        {
+          "Value": 100000003,
+          "Label": "Format Validation"
+        },
+        {
+          "Value": 100000004,
+          "Label": "Manual Review"
+        }
+      ],
+      "Description": "Type of verification performed"
+    },
+    {
+      "LogicalName": "kt_result",
+      "DisplayName": "Result",
+      "Type": "OptionSet",
+      "Required": true,
+      "Options": [
+        {
+          "Value": 100000000,
+          "Label": "Success"
+        },
+        {
+          "Value": 100000001,
+          "Label": "Failed"
+        },
+        {
+          "Value": 100000002,
+          "Label": "Warning"
+        },
+        {
+          "Value": 100000003,
+          "Label": "Error"
+        }
+      ],
+      "Description": "Result of the verification attempt"
+    },
+    {
+      "LogicalName": "kt_details",
+      "DisplayName": "Details",
+      "Type": "Memo",
+      "MaxLength": 10000,
+      "Required": false,
+      "Description": "Detailed information about the verification"
+    },
+    {
+      "LogicalName": "kt_timestamp",
+      "DisplayName": "Timestamp",
+      "Type": "DateTime",
+      "Format": "DateAndTime",
+      "Required": true,
+      "Description": "When the verification was performed"
+    },
+    {
+      "LogicalName": "kt_performedby",
+      "DisplayName": "Performed By",
+      "Type": "String",
+      "MaxLength": 100,
+      "Required": false,
+      "Description": "Who or what performed the verification"
+    },
+    {
+      "LogicalName": "kt_confidence",
+      "DisplayName": "Confidence",
+      "Type": "Decimal",
+      "Precision": 5,
+      "Scale": 2,
+      "MinValue": 0,
+      "MaxValue": 100,
+      "Required": false,
+      "Description": "Confidence score (0-100) for AI-based verifications"
+    }
+  ]
+}
